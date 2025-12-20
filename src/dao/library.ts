@@ -1,8 +1,10 @@
 export interface LibraryItem {
+  debugTitle: string;
   tmdbId?: string;
   tvdbId?: string;
   imdbId?: string;
-  debugTitle: string;
+  viewCount: number;
+  viewOffset?: number;
 }
 
 export interface LibraryService {

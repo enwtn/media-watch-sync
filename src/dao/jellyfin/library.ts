@@ -4,13 +4,39 @@ import { LibraryItem, LibraryService } from "../library";
 import { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { endSession } from "./client";
 
-export function getLibraryItem(BaseItemDto: BaseItemDto): LibraryItem {
+function getOffsetInMs(ticks: number): number {
+  return Math.floor(ticks / (10 * 1000 * 1000));
+}
+
+function getLibraryItem(BaseItemDto: BaseItemDto): LibraryItem | undefined {
+  const debugTitle = BaseItemDto.Name;
+
+  if (!BaseItemDto.UserData) {
+    console.warn(`Library item "${debugTitle}" is missing UserData`);
+    return undefined;
+  }
+
+  const { PlaybackPositionTicks, PlayCount } = BaseItemDto.UserData;
+
+  const { Tmdb, Tvdb, Imdb } = BaseItemDto.ProviderIds || {};
+  if (!Tmdb && !Tvdb && !Imdb) {
+    console.warn(
+      `Library item "${debugTitle}" is missing all known IDs (tmdb, tvdb, imdb)`
+    );
+    return undefined;
+  }
+
   return {
-    tmdbId: BaseItemDto.ProviderIds?.Tmdb,
-    tvdbId: BaseItemDto.ProviderIds?.Tvdb,
-    imdbId: BaseItemDto.ProviderIds?.Imdb,
+    tmdbId: Tmdb ?? undefined,
+    tvdbId: Tvdb ?? undefined,
+    imdbId: Imdb ?? undefined,
     // todo: add series name, season number, episode number? etc.
-    debugTitle: BaseItemDto.Name,
+    debugTitle: BaseItemDto.Name!,
+    // TOOD: handle undefined PlayCount?
+    viewCount: PlayCount ?? 0,
+    viewOffset: PlaybackPositionTicks
+      ? getOffsetInMs(PlaybackPositionTicks)
+      : undefined,
   };
 }
 
@@ -28,7 +54,11 @@ export class JellyfinLibraryService implements LibraryService {
       recursive: true,
     });
 
-    return items.data.Items.map(getLibraryItem);
+    return (
+      items.data.Items?.map(getLibraryItem).filter(
+        (item) => item !== undefined
+      ) ?? []
+    );
   }
 
   public async close() {

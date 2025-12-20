@@ -11,7 +11,11 @@ export enum MediaType {
 export interface Metadata {
   ratingKey: string;
   title: string;
+  parentTitle: string;
+  grandparentTitle: string;
   Guid?: { id: string }[];
+  viewOffset?: number;
+  viewCount?: number;
 }
 
 export interface GetLibraryItemsOptions {

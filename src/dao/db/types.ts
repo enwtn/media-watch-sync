@@ -6,8 +6,10 @@ export interface DbSchema {
 
 export interface ItemTable {
   id: Generated<number>;
-  tvdbId: string;
-  tmdbId: string;
-  imdbId: string;
+  tvdb_id: string | null;
+  tmdb_id: string | null;
+  imdb_id: string | null;
+  view_count: number;
+  view_offset: number | null;
   created_at: ColumnType<Date, string | undefined, Date>;
 }

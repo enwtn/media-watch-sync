@@ -2,19 +2,41 @@ import { LibraryItem, LibraryService } from "../library";
 import { PlexClient } from "./client";
 import { MediaType, Metadata } from "./types";
 
-function getLibraryItems(metadata: Metadata[]): LibraryItem[] {
-  return metadata.map((item) => {
-    const tmdbGuid = item.Guid?.find((g) => g.id.startsWith("tmdb://"));
-    const tvdbGuid = item.Guid?.find((g) => g.id.startsWith("tvdb://"));
-    const imdbGuid = item.Guid?.find((g) => g.id.startsWith("imdb://"));
+function getDebugTitle(item: Metadata): string {
+  return `${item.grandparentTitle} - ${item.parentTitle} - ${item.title}`;
+}
 
-    return {
-      tmdbId: tmdbGuid ? tmdbGuid.id.split("tmdb://")[1] : undefined,
-      tvdbId: tvdbGuid ? tvdbGuid.id.split("tvdb://")[1] : undefined,
-      imdbId: imdbGuid ? imdbGuid.id.split("imdb://")[1] : undefined,
-      debugTitle: item.title,
-    };
-  });
+function findId(ids: Metadata["Guid"], provider: string) {
+  const matchingId = ids?.find((g) => g.id.startsWith(`${provider}://`));
+  return matchingId ? matchingId.id.split(`${provider}://`)[1] : undefined;
+}
+
+function getLibraryItems(metadata: Metadata[]): LibraryItem[] {
+  return metadata
+    .map((item) => {
+      const tmdbId = findId(item.Guid, "tmdb");
+      const tvdbId = findId(item.Guid, "tvdb");
+      const imdbId = findId(item.Guid, "imdb");
+
+      if (!tmdbId && !tvdbId && !imdbId) {
+        console.warn(
+          `Library item "${getDebugTitle(
+            item
+          )}" is missing all known IDs (tmdb, tvdb, imdb)`
+        );
+        return undefined;
+      }
+
+      return {
+        tmdbId,
+        tvdbId,
+        imdbId,
+        debugTitle: getDebugTitle(item),
+        viewCount: item.viewCount ?? 0,
+        viewOffset: item.viewOffset,
+      };
+    })
+    .filter((item) => item !== undefined) as LibraryItem[];
 }
 
 export class PlexLibraryService implements LibraryService {
