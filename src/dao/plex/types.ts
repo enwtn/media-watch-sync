@@ -16,6 +16,7 @@ export interface Metadata {
   Guid?: { id: string }[];
   viewOffset?: number;
   viewCount?: number;
+  lastViewedAt?: number;
 }
 
 export interface GetLibraryItemsOptions {

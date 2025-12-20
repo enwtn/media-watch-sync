@@ -11,32 +11,20 @@ function findId(ids: Metadata["Guid"], provider: string) {
   return matchingId ? matchingId.id.split(`${provider}://`)[1] : undefined;
 }
 
-function getLibraryItems(metadata: Metadata[]): LibraryItem[] {
-  return metadata
-    .map((item) => {
-      const tmdbId = findId(item.Guid, "tmdb");
-      const tvdbId = findId(item.Guid, "tvdb");
-      const imdbId = findId(item.Guid, "imdb");
+function getLibraryItem(metadata: Metadata): LibraryItem {
+  const tmdbId = findId(metadata.Guid, "tmdb");
+  const tvdbId = findId(metadata.Guid, "tvdb");
+  const imdbId = findId(metadata.Guid, "imdb");
 
-      if (!tmdbId && !tvdbId && !imdbId) {
-        console.warn(
-          `Library item "${getDebugTitle(
-            item
-          )}" is missing all known IDs (tmdb, tvdb, imdb)`
-        );
-        return undefined;
-      }
-
-      return {
-        tmdbId,
-        tvdbId,
-        imdbId,
-        debugTitle: getDebugTitle(item),
-        viewCount: item.viewCount ?? 0,
-        viewOffset: item.viewOffset,
-      };
-    })
-    .filter((item) => item !== undefined) as LibraryItem[];
+  return {
+    tmdbId,
+    tvdbId,
+    imdbId,
+    debugTitle: getDebugTitle(metadata),
+    viewCount: metadata.viewCount,
+    viewOffset: metadata.viewOffset,
+    lastViewed: metadata.lastViewedAt,
+  };
 }
 
 export class PlexLibraryService implements LibraryService {
@@ -53,7 +41,7 @@ export class PlexLibraryService implements LibraryService {
       },
     });
 
-    return getLibraryItems(items.MediaContainer.Metadata ?? []);
+    return items.MediaContainer.Metadata?.map(getLibraryItem) ?? [];
   }
   close(): Promise<void> {
     throw new Error("Method not implemented.");

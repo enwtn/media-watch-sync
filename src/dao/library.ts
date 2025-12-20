@@ -3,8 +3,9 @@ export interface LibraryItem {
   tmdbId?: string;
   tvdbId?: string;
   imdbId?: string;
-  viewCount: number;
+  viewCount?: number;
   viewOffset?: number;
+  lastViewed?: number;
 }
 
 export interface LibraryService {

@@ -1,6 +1,8 @@
 import { Kysely, sql } from "kysely";
 
 export async function up(db: Kysely<any>): Promise<void> {
+  // -- TABLES --
+
   await db.schema
     .createTable("item")
     .addColumn("id", "integer", (col) =>
@@ -9,12 +11,15 @@ export async function up(db: Kysely<any>): Promise<void> {
     .addColumn("tmdb_id", "text")
     .addColumn("tvdb_id", "text")
     .addColumn("imdb_id", "text")
-    .addColumn("view_count", "integer", (col) => col.defaultTo(0).notNull())
+    .addColumn("view_count", "integer")
     .addColumn("view_offset", "integer")
+    .addColumn("last_viewed", "integer")
     .addColumn("created_at", "text", (col) =>
       col.defaultTo(sql`CURRENT_TIMESTAMP`).notNull()
     )
     .execute();
+
+  // -- INDEXES --
 
   await db.schema
     .createIndex("item_tvdb_id_unique")
