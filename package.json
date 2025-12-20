@@ -1,6 +1,6 @@
 {
   "name": "plexjellyfinsync",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "",
   "main": "index.js",
   "type": "module",
@@ -13,7 +13,6 @@
   "packageManager": "pnpm@10.26.0",
   "dependencies": {
     "@jellyfin/sdk": "^0.13.0",
-    "@lukehagar/plexjs": "^0.43.0",
     "@types/node": "^25.0.3",
     "better-sqlite3": "^12.5.0",
     "dotenv": "^17.2.3",

@@ -3,23 +3,26 @@ import { getUserApi, getSessionApi } from "@jellyfin/sdk/lib/utils/api";
 import { hostname } from "os";
 // TODO: #/ -- built in to node?
 import { config } from "../../config";
+import { getClientId } from "../../utils/client-id";
 
 const jellyfin = new Jellyfin({
   clientInfo: {
-    name: "PlexJellyfinSync",
-    version: "0.0.1",
+    name: config.appId,
+    version: config.appVersion,
   },
   deviceInfo: {
     name: hostname(),
-    id: "todo-this-id-should-be-unique-and-persistent",
+    id: getClientId(),
   },
 });
 
 export async function getAuthenticatedApi() {
-  const jellyfinApi = jellyfin.createApi(config.url);
+  const { url, username, password } = config.jellyfin;
+
+  const jellyfinApi = jellyfin.createApi(url);
 
   await getUserApi(jellyfinApi).authenticateUserByName({
-    authenticateUserByName: { Username: config.username, Pw: config.password },
+    authenticateUserByName: { Username: username, Pw: password },
   });
 
   return jellyfinApi;
