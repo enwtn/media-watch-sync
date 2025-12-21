@@ -12,13 +12,25 @@ export interface DbSchema {
 
 export interface ItemTable {
   id: Generated<number>;
-  tvdb_id: string | null;
+  // external IDs
   tmdb_id: string | null;
+  tvdb_id: string | null;
   imdb_id: string | null;
-  view_count: number | null;
-  view_offset: number | null;
-  last_viewed: number | null;
-  created_at: ColumnType<Date, string | undefined, Date>;
+  // Plex fields
+  plex_id: string | null;
+  plex_view_offset: number | null;
+  plex_view_count: number | null;
+  plex_last_viewed_at: number | null;
+  plex_synced_at: number | null;
+  // Jellyfin fields
+  jellyfin_id: string | null;
+  jellyfin_view_offset: number | null;
+  jellyfin_view_count: number | null;
+  jellyfin_last_viewed_at: number | null;
+  jellyfin_synced_at: number | null;
+  // extra metadata
+  title: string;
+  created_at: ColumnType<string, string | undefined, string>;
 }
 
 export type Item = Selectable<ItemTable>;

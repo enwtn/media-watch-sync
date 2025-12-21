@@ -1,11 +1,21 @@
 export interface LibraryItem {
-  debugTitle: string;
+  title: string;
   tmdbId?: string;
   tvdbId?: string;
   imdbId?: string;
-  viewCount?: number;
-  viewOffset?: number;
-  lastViewed?: number;
+
+  plexId?: string;
+  plexViewCount?: number;
+  plexViewOffset?: number;
+  plexLastViewedAt?: number;
+  plexSyncedAt?: number;
+
+  jellyfinId?: string;
+  jellyfinViewCount?: number;
+  jellyfinViewOffset?: number;
+  jellyfinLastViewedAt?: number;
+  jellyfinSyncedAt?: number;
+
 }
 
 export interface LibraryService {

@@ -1,7 +1,8 @@
-import { ExpressionWrapper, Kysely, SqlBool, SqliteDialect } from "kysely";
+import { ExpressionWrapper, Kysely, sql, SqlBool, SqliteDialect } from "kysely";
 import { DbSchema, Item, NewItem, UpdateItem } from "./types";
 import Database from "better-sqlite3";
 import { LibraryItem } from "../library";
+import { get } from "node:http";
 
 type Client = Kysely<DbSchema>;
 
@@ -15,7 +16,7 @@ export function createDbClient(): Kysely<DbSchema> {
 
 function canInsert(item: LibraryItem): boolean {
   if (!item.tmdbId && !item.tvdbId && !item.imdbId) {
-    console.warn(`item missing ids - "${item.debugTitle}", skipping...`);
+    console.warn(`item missing ids - "${item.title}", skipping...`);
     return false;
   }
 
@@ -35,6 +36,9 @@ async function fetchItem(
       if (item.tmdbId) conditions.push(eb("tmdb_id", "=", item.tmdbId));
       if (item.tvdbId) conditions.push(eb("tvdb_id", "=", item.tvdbId));
       if (item.imdbId) conditions.push(eb("imdb_id", "=", item.imdbId));
+      if (item.plexId) conditions.push(eb("plex_id", "=", item.plexId));
+      if (item.jellyfinId)
+        conditions.push(eb("jellyfin_id", "=", item.jellyfinId));
 
       return eb.or(conditions);
     })
@@ -49,8 +53,29 @@ async function updateItem(
   return db.updateTable("item").set(update).where("id", "=", itemId).execute();
 }
 
-export function insertItem(db: Kysely<DbSchema>, item: NewItem) {
+async function insertItem(db: Kysely<DbSchema>, item: NewItem) {
   return db.insertInto("item").values(item).execute();
+}
+
+function dbItemFromLibraryItem(item: LibraryItem): NewItem {
+  return {
+    title: item.title,
+    tvdb_id: item.tvdbId,
+    tmdb_id: item.tmdbId,
+    imdb_id: item.imdbId,
+
+    plex_id: item.plexId,
+    plex_view_count: item.plexViewCount,
+    plex_view_offset: item.plexViewOffset,
+    plex_last_viewed_at: item.plexLastViewedAt,
+    plex_synced_at: item.plexSyncedAt,
+
+    jellyfin_id: item.jellyfinId,
+    jellyfin_view_count: item.jellyfinViewCount,
+    jellyfin_view_offset: item.jellyfinViewOffset,
+    jellyfin_last_viewed_at: item.jellyfinLastViewedAt,
+    jellyfin_synced_at: item.jellyfinSyncedAt,
+  };
 }
 
 export async function upsertItems(db: Client, items: LibraryItem[]) {
@@ -61,31 +86,36 @@ export async function upsertItems(db: Client, items: LibraryItem[]) {
       const existing = await fetchItem(trx, item);
 
       if (existing) {
-        // console.log(`Updating existing item`, item);
-        const updatedItem = {
-          ...existing,
-          tvdb_id: item.tvdbId ?? existing.tvdb_id,
-          tmdb_id: item.tmdbId ?? existing.tmdb_id,
-          imdb_id: item.imdbId ?? existing.imdb_id,
-          view_count: Math.max(item.viewCount ?? 0, existing.view_count ?? 0),
-        };
-
-        if ((item.lastViewed ?? 0) >= (existing.last_viewed ?? 0)) {
-          updatedItem.view_offset = item.viewOffset ?? null;
-          updatedItem.last_viewed = item.lastViewed ?? null;
-        }
-
-        await updateItem(trx, existing.id, updatedItem);
+        await updateItem(trx, existing.id, dbItemFromLibraryItem(item));
       } else {
-        // console.log(`Inserting new item`, item);
-        await insertItem(trx, {
-          tvdb_id: item.tvdbId,
-          tmdb_id: item.tmdbId,
-          imdb_id: item.imdbId,
-          view_count: item.viewCount,
-          view_offset: item.viewOffset,
-        });
+        await insertItem(trx, dbItemFromLibraryItem(item));
       }
     }
   });
+}
+
+export async function getItemsToUpdate(
+  db: Client,
+  service: "plex" | "jellyfin"
+): Promise<Item[]> {
+  const oppositeService = service === "plex" ? "jellyfin" : "plex";
+
+  return db
+    .selectFrom("item")
+    .selectAll()
+    .where((eb) =>
+      eb.and([
+        eb(
+          sql`coalesce(${eb.ref(`${service}_view_offset`)}, 0)`,
+          "<",
+          sql`coalesce(${eb.ref(`${oppositeService}_view_offset`)}, 0)`
+        ),
+        eb(
+          sql`coalesce(${eb.ref(`${service}_last_viewed_at`)}, 0)`,
+          "<",
+          sql`coalesce(${eb.ref(`${oppositeService}_last_viewed_at`)}, 0)`
+        ),
+      ])
+    )
+    .execute();
 }

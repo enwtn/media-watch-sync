@@ -1,45 +1,32 @@
 import { Kysely, sql } from "kysely";
 
 export async function up(db: Kysely<any>): Promise<void> {
-  // -- TABLES --
-
   await db.schema
     .createTable("item")
     .addColumn("id", "integer", (col) =>
       col.primaryKey().autoIncrement().notNull()
     )
-    .addColumn("tmdb_id", "text")
-    .addColumn("tvdb_id", "text")
-    .addColumn("imdb_id", "text")
-    .addColumn("view_count", "integer")
-    .addColumn("view_offset", "integer")
-    .addColumn("last_viewed", "integer")
+    // external IDs
+    .addColumn("tmdb_id", "text", (col) => col.unique())
+    .addColumn("tvdb_id", "text", (col) => col.unique())
+    .addColumn("imdb_id", "text", (col) => col.unique())
+    // Plex fields
+    .addColumn("plex_id", "text", (col) => col.unique())
+    .addColumn("plex_view_count", "integer")
+    .addColumn("plex_view_offset", "integer")
+    .addColumn("plex_last_viewed_at", "integer")
+    .addColumn("plex_synced_at", "integer")
+    // Jellyfin fields
+    .addColumn("jellyfin_id", "text", (col) => col.unique())
+    .addColumn("jellyfin_view_count", "integer")
+    .addColumn("jellyfin_view_offset", "integer")
+    .addColumn("jellyfin_last_viewed_at", "integer")
+    .addColumn("jellyfin_synced_at", "integer")
+    // extra metadata
+    .addColumn("title", "text", (col) => col.notNull())
     .addColumn("created_at", "text", (col) =>
       col.defaultTo(sql`CURRENT_TIMESTAMP`).notNull()
     )
-    .execute();
-
-  // -- INDEXES --
-
-  await db.schema
-    .createIndex("item_tvdb_id_unique")
-    .on("item")
-    .column("tvdb_id")
-    .unique()
-    .execute();
-
-  await db.schema
-    .createIndex("item_tmdb_id_unique")
-    .on("item")
-    .column("tmdb_id")
-    .unique()
-    .execute();
-
-  await db.schema
-    .createIndex("item_imdb_id_unique")
-    .on("item")
-    .column("imdb_id")
-    .unique()
     .execute();
 }
 
