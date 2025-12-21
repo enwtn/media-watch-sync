@@ -32,20 +32,11 @@ export class JellyfinLibraryService implements LibraryService {
     );
   }
 
-  public async writeWatchStatus(
-    itemId: string,
-    played: boolean,
-    offsetMs: number
-  ) {
-    console.log(
-      `Jellyfin: updating watch status for item ${itemId}: played=${played}, offsetMs=${offsetMs}`
-    );
-    return;
-
+  public async setItemStatus(itemId: string, offsetMs: number) {
     await this.itemsApi.updateItemUserData({
       itemId,
       updateUserItemDataDto: {
-        Played: played,
+        Played: offsetMs > 0,
         PlaybackPositionTicks: offsetMs * TICKS_PER_MILLISECOND,
         // TODO: playCount?
       },

@@ -15,10 +15,10 @@ export interface LibraryItem {
   jellyfinViewOffset?: number;
   jellyfinLastViewedAt?: number;
   jellyfinSyncedAt?: number;
-
 }
 
 export interface LibraryService {
   getTvShows(): Promise<LibraryItem[]>;
+  setItemStatus(itemId: string, viewOffset: number): Promise<void>;
   close(): Promise<void>;
 }

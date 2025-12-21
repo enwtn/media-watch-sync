@@ -21,10 +21,10 @@ export class PlexClient {
     });
   }
 
-  private async request<ResponseType>(
+  private async request(
     path: string,
     params: URLSearchParams
-  ): Promise<ResponseType> {
+  ): Promise<Response> {
     const url = `${this.options.serverURL}${path}?${params}`;
 
     const result = await fetch(url, {
@@ -32,19 +32,40 @@ export class PlexClient {
     });
 
     if (!result.ok) {
-      throw new Error(
-        `Plex API request failed: ${result.status} ${result.statusText}`
-      );
+      const errorBody = await result.text().catch(() => null);
+      if (errorBody) {
+        console.error(
+          `Plex API error, status: ${result.status}, body:`,
+          errorBody
+        );
+      }
+      throw new Error(`Plex API request failed: ${result.status}`);
     }
-    return (await result.json()) as ResponseType;
+
+    return result;
   }
 
-  public async getLibraryItems(options: GetLibraryItemsOptions) {
-    return this.request<GetLibraryItemsResponse>(
+  public async getLibraryItems(
+    options: GetLibraryItemsOptions
+  ): Promise<GetLibraryItemsResponse> {
+    const response = await this.request(
       "/library/all",
       new URLSearchParams({
         type: String(options.MediaQuery?.type),
         includeGuids: "1",
+      })
+    );
+
+    return response.json();
+  }
+
+  public async setWatchStatus(ratingKey: string, time: number): Promise<void> {
+    await this.request(
+      "/:/progress",
+      new URLSearchParams({
+        key: ratingKey,
+        time: String(time),
+        identifier: "com.plexapp.plugins.library",
       })
     );
   }

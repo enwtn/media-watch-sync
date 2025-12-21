@@ -23,6 +23,13 @@ export class PlexLibraryService implements LibraryService {
     );
   }
 
+  public async setItemStatus(
+    itemId: string,
+    viewOffset: number
+  ): Promise<void> {
+    await this.api.setWatchStatus(itemId, viewOffset);
+  }
+
   public async close(): Promise<void> {
     throw new Error("Method not implemented.");
   }

@@ -25,5 +25,12 @@ export async function main(dbClient: Kysely<DbSchema>) {
   console.log(toUpdate);
   console.log(`Found ${toUpdate.length} items to update`);
 
+  for (const item of toUpdate) {
+    await plexLibrary.setItemStatus(
+      item.plex_id!,
+      Math.floor(item.jellyfin_view_offset!)
+    );
+  }
+
   // await plexLibrary.close();
 }

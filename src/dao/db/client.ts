@@ -105,6 +105,7 @@ export async function getItemsToUpdate(
     .selectAll()
     .where((eb) =>
       eb.and([
+        eb(`${service}_id`, "is not", null),
         eb(
           sql`coalesce(${eb.ref(`${service}_view_offset`)}, 0)`,
           "<",
