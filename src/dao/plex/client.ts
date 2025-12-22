@@ -6,6 +6,8 @@ import {
   PlexClientOptions,
 } from "./types";
 
+const LIBRARY_IDENTIFIER = "com.plexapp.plugins.library";
+
 // only implements what we need
 export class PlexClient {
   private options: PlexClientOptions;
@@ -59,13 +61,26 @@ export class PlexClient {
     return response.json();
   }
 
-  public async setWatchStatus(ratingKey: string, time: number): Promise<void> {
+  public async setWatchProgress(
+    ratingKey: string,
+    time: number
+  ): Promise<void> {
     await this.request(
       "/:/progress",
       new URLSearchParams({
         key: ratingKey,
         time: String(time),
-        identifier: "com.plexapp.plugins.library",
+        identifier: LIBRARY_IDENTIFIER,
+      })
+    );
+  }
+
+  public async markWatched(ratingKey: string): Promise<void> {
+    await this.request(
+      "/:/scrobble",
+      new URLSearchParams({
+        key: ratingKey,
+        identifier: LIBRARY_IDENTIFIER,
       })
     );
   }

@@ -64,17 +64,46 @@ function dbItemFromLibraryItem(item: LibraryItem): NewItem {
     tmdb_id: item.tmdbId,
     imdb_id: item.imdbId,
 
-    plex_id: item.plexId,
-    plex_view_count: item.plexViewCount,
-    plex_view_offset: item.plexViewOffset,
-    plex_last_viewed_at: item.plexLastViewedAt,
-    plex_synced_at: item.plexSyncedAt,
+    // view offset should default to 0 if not present
+    // but we don't want to update it if the item is from the other service
 
-    jellyfin_id: item.jellyfinId,
-    jellyfin_view_count: item.jellyfinViewCount,
-    jellyfin_view_offset: item.jellyfinViewOffset,
-    jellyfin_last_viewed_at: item.jellyfinLastViewedAt,
-    jellyfin_synced_at: item.jellyfinSyncedAt,
+    ...(item.plexId && {
+      plex_id: item.plexId,
+      plex_played: item.plexItemState?.played ? 1 : 0,
+      plex_view_offset: item.plexItemState?.viewOffset ?? 0,
+      plex_last_viewed_at: item.plexItemState?.lastViewedAt,
+    }),
+
+    ...(item.jellyfinId && {
+      jellyfin_id: item.jellyfinId,
+      jellyfin_played: item.jellyfinItemState?.played ? 1 : 0,
+      jellyfin_view_offset: item.jellyfinItemState?.viewOffset ?? 0,
+      jellyfin_last_viewed_at: item.jellyfinItemState?.lastViewedAt,
+    }),
+  };
+}
+
+function libraryItemFromDbItem(item: Item): LibraryItem {
+  return {
+    title: item.title,
+    tvdbId: item.tvdb_id ?? undefined,
+    tmdbId: item.tmdb_id ?? undefined,
+    imdbId: item.imdb_id ?? undefined,
+
+    plexId: item.plex_id ?? undefined,
+    plexItemState: {
+      played: item.plex_played === null ? undefined : !!item.plex_played,
+      viewOffset: item.plex_view_offset ?? undefined,
+      lastViewedAt: item.plex_last_viewed_at ?? undefined,
+    },
+
+    jellyfinId: item.jellyfin_id ?? undefined,
+    jellyfinItemState: {
+      played:
+        item.jellyfin_played === null ? undefined : !!item.jellyfin_played,
+      viewOffset: item.jellyfin_view_offset ?? undefined,
+      lastViewedAt: item.jellyfin_last_viewed_at ?? undefined,
+    },
   };
 }
 
@@ -97,26 +126,34 @@ export async function upsertItems(db: Client, items: LibraryItem[]) {
 export async function getItemsToUpdate(
   db: Client,
   service: "plex" | "jellyfin"
-): Promise<Item[]> {
+): Promise<LibraryItem[]> {
   const oppositeService = service === "plex" ? "jellyfin" : "plex";
 
-  return db
+  const items = await db
     .selectFrom("item")
     .selectAll()
     .where((eb) =>
       eb.and([
         eb(`${service}_id`, "is not", null),
         eb(
-          sql`coalesce(${eb.ref(`${service}_view_offset`)}, 0)`,
-          "<",
-          sql`coalesce(${eb.ref(`${oppositeService}_view_offset`)}, 0)`
-        ),
-        eb(
           sql`coalesce(${eb.ref(`${service}_last_viewed_at`)}, 0)`,
           "<",
           sql`coalesce(${eb.ref(`${oppositeService}_last_viewed_at`)}, 0)`
         ),
+        eb.or([
+          eb(
+            `${service}_view_offset`,
+            "!=",
+            eb.ref(`${oppositeService}_view_offset`)
+          ),
+          eb.and([
+            eb(`${oppositeService}_played`, "=", 1),
+            eb(`${service}_played`, "!=", 1),
+          ]),
+        ]),
       ])
     )
     .execute();
+
+  return items.map(libraryItemFromDbItem);
 }

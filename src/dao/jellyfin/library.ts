@@ -1,10 +1,6 @@
 import { Api } from "@jellyfin/sdk";
-import {
-  getItemsApi,
-  getUserApi,
-  getUserLibraryApi,
-} from "@jellyfin/sdk/lib/utils/api";
-import { LibraryItem, LibraryService } from "../library";
+import { getItemsApi } from "@jellyfin/sdk/lib/utils/api";
+import { ItemState, LibraryItem, LibraryService } from "../library";
 import { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { endSession } from "./client";
 import { ItemsApi } from "@jellyfin/sdk/lib/generated-client/api/items-api";
@@ -27,20 +23,23 @@ export class JellyfinLibraryService implements LibraryService {
       recursive: true,
     });
 
-    return (
-      items.data.Items?.map((item) => getLibraryItem(item, Date.now())) ?? []
-    );
+    return items.data.Items?.map(getLibraryItem) ?? [];
   }
 
-  public async setItemStatus(itemId: string, offsetMs: number) {
-    await this.itemsApi.updateItemUserData({
-      itemId,
-      updateUserItemDataDto: {
-        Played: offsetMs > 0,
-        PlaybackPositionTicks: offsetMs * TICKS_PER_MILLISECOND,
-        // TODO: playCount?
-      },
-    });
+  public async updateItemStatus(
+    itemId: string,
+    currentItemState: ItemState,
+    desiredItemState: ItemState
+  ): Promise<void> {
+    // await this.itemsApi.updateItemUserData({
+    //   itemId,
+    //   updateUserItemDataDto: {
+    //     Played: offsetMs > 0,
+    //     PlaybackPositionTicks: offsetMs * TICKS_PER_MILLISECOND,
+    //     // TODO: playCount?
+    //   },
+    // });
+    throw new Error("Method not implemented.");
   }
 
   public async close() {
@@ -48,7 +47,7 @@ export class JellyfinLibraryService implements LibraryService {
   }
 }
 
-function getLibraryItem(item: BaseItemDto, syncTime: number): LibraryItem {
+function getLibraryItem(item: BaseItemDto): LibraryItem {
   const { PlaybackPositionTicks, PlayCount } = item.UserData ?? {};
   const { Tmdb, Tvdb, Imdb } = item.ProviderIds || {};
 
@@ -58,11 +57,12 @@ function getLibraryItem(item: BaseItemDto, syncTime: number): LibraryItem {
     imdbId: Imdb ?? undefined,
     // todo: add series name, season number, episode number? etc.
     title: item.Name!,
-    jellyfinViewCount: PlayCount,
-    jellyfinViewOffset: parsePlaybackPositionTicks(PlaybackPositionTicks),
     jellyfinId: item.Id,
-    jellyfinLastViewedAt: parseLastPlayed(item.UserData?.LastPlayedDate),
-    jellyfinSyncedAt: syncTime,
+    jellyfinItemState: {
+      played: (PlayCount ?? 0) > 0,
+      viewOffset: parsePlaybackPositionTicks(PlaybackPositionTicks),
+      lastViewedAt: parseLastPlayed(item.UserData?.LastPlayedDate),
+    },
   };
 }
 

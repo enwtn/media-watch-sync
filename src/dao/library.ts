@@ -5,20 +5,24 @@ export interface LibraryItem {
   imdbId?: string;
 
   plexId?: string;
-  plexViewCount?: number;
-  plexViewOffset?: number;
-  plexLastViewedAt?: number;
-  plexSyncedAt?: number;
+  plexItemState?: ItemState;
 
   jellyfinId?: string;
-  jellyfinViewCount?: number;
-  jellyfinViewOffset?: number;
-  jellyfinLastViewedAt?: number;
-  jellyfinSyncedAt?: number;
+  jellyfinItemState?: ItemState;
+}
+
+export interface ItemState {
+  played?: boolean;
+  viewOffset?: number;
+  lastViewedAt?: number;
 }
 
 export interface LibraryService {
   getTvShows(): Promise<LibraryItem[]>;
-  setItemStatus(itemId: string, viewOffset: number): Promise<void>;
+  updateItemStatus(
+    itemId: string,
+    currentItemState: ItemState,
+    desiredItemState: ItemState
+  ): Promise<void>;
   close(): Promise<void>;
 }

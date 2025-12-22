@@ -1,4 +1,4 @@
-import { LibraryItem, LibraryService } from "../library";
+import { ItemState, LibraryItem, LibraryService } from "../library";
 import { PlexClient } from "./client";
 import { MediaType, Metadata } from "./types";
 
@@ -16,18 +16,21 @@ export class PlexLibraryService implements LibraryService {
       },
     });
 
-    return (
-      items.MediaContainer.Metadata?.map((item) =>
-        getLibraryItem(item, Date.now())
-      ) ?? []
-    );
+    return items.MediaContainer.Metadata?.map(getLibraryItem) ?? [];
   }
 
-  public async setItemStatus(
+  public async updateItemStatus(
     itemId: string,
-    viewOffset: number
+    currentItemState: ItemState,
+    desiredItemState: ItemState
   ): Promise<void> {
-    await this.api.setWatchStatus(itemId, viewOffset);
+    if (desiredItemState.played && !currentItemState.played) {
+      await this.api.markWatched(itemId);
+    }
+
+    if (desiredItemState.viewOffset !== currentItemState.viewOffset) {
+      await this.api.setWatchProgress(itemId, desiredItemState.viewOffset ?? 0);
+    }
   }
 
   public async close(): Promise<void> {
@@ -44,7 +47,7 @@ function findId(ids: Metadata["Guid"], provider: string) {
   return matchingId ? matchingId.id.split(`${provider}://`)[1] : undefined;
 }
 
-function getLibraryItem(metadata: Metadata, syncTime: number): LibraryItem {
+function getLibraryItem(metadata: Metadata): LibraryItem {
   const tmdbId = findId(metadata.Guid, "tmdb");
   const tvdbId = findId(metadata.Guid, "tvdb");
   const imdbId = findId(metadata.Guid, "imdb");
@@ -55,11 +58,12 @@ function getLibraryItem(metadata: Metadata, syncTime: number): LibraryItem {
     imdbId,
     title: getFullTitle(metadata),
     plexId: metadata.ratingKey,
-    plexViewCount: metadata.viewCount,
-    plexViewOffset: metadata.viewOffset,
-    plexLastViewedAt: metadata.lastViewedAt
-      ? metadata.lastViewedAt * 1000
-      : undefined,
-    plexSyncedAt: syncTime,
+    plexItemState: {
+      played: (metadata.viewCount ?? 0) > 0,
+      viewOffset: metadata.viewOffset,
+      lastViewedAt: metadata.lastViewedAt
+        ? metadata.lastViewedAt * 1000
+        : undefined,
+    },
   };
 }
